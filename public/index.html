@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Música para DJ</title>
+</head>
+<body>
+    <h1>Sistema de Música para DJ</h1>
+    
+    <h2>Cadastrar</h2>
+    <form id="registerForm">
+        <input type="email" id="registerEmail" placeholder="E-mail" required>
+        <input type="password" id="registerPassword" placeholder="Senha" required>
+        <button type="submit">Registrar</button>
+    </form>
+
+    <h2>Entrar (Login)</h2>
+    <form id="loginForm">
+        <input type="email" id="loginEmail" placeholder="E-mail" required>
+        <input type="password" id="loginPassword" placeholder="Senha" required>
+        <button type="submit">Entrar</button>
+    </form>
+
+    <h2>Músicas</h2>
+    <button id="getMusicasBtn">Obter Músicas</button>
+    <ul id="musicasList"></ul>
+
+    <script>
+        
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('registerEmail').value;
+            const senha = document.getElementById('registerPassword').value;
+            
+            const response = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, senha })
+            });
+
+            if (response.ok) {
+                alert('Usuário registrado com sucesso!');
+            } else {
+                alert('Erro ao registrar usuário.');
+            }
+        });
+
+        
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const senha = document.getElementById('loginPassword').value;
+            
+            const response = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, senha })
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('token', data.token); 
+                alert('Login realizado com sucesso!');
+            } else {
+                alert('Falha no login. Verifique seu e-mail e a senha.');
+            }
+        });
+
+        
+        document.getElementById('getMusicasBtn').addEventListener('click', async () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Por favor, faça o login primeiro para ver as músicas!');
+                return;
+            }
+            
+            const response = await fetch('/musicas', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (response.ok) {
+                const musicas = await response.json();
+                const musicasList = document.getElementById('musicasList');
+                musicasList.innerHTML = '';
+                
+                musicas.forEach(musica => {
+                    const li = document.createElement('li');
+                    li.textContent = `${musica.titulo} - ${musica.artista}`;
+                    musicasList.appendChild(li);
+                });
+            } else {
+                alert('Erro ao buscar as músicas. O seu login pode ter expirado.');
+            }
+        });
+    </script>
+</body>
+</html>
